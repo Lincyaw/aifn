@@ -72,6 +72,8 @@ class CodexEngine:
     """Optional Codex Responses-compatible provider definitions, keyed by provider id."""
     sandbox: NativeSandbox | None = None
     """Leave tools to Codex's Access-based native sandbox when explicitly configured."""
+    goal: str | None = None
+    """An operator-provided Codex goal for new threads."""
 
     def prepare(self) -> None:
         self._check_runtime(10)
@@ -161,7 +163,8 @@ class CodexEngine:
             "features.browser_use_full_cdp_access": False, "features.in_app_browser": False,
             "features.computer_use": False, "features.image_generation": False,
             "features.image_generation_animation": False, "features.memories": False,
-            "features.memory_tool": False, "features.chronicle": False, "features.goals": False,
+            "features.memory_tool": False, "features.chronicle": False,
+            "features.goals": self.goal is not None,
             "features.request_permissions": False, "features.request_permissions_tool": False,
         }
         if self.model_providers:
@@ -213,6 +216,11 @@ class CodexEngine:
                 atomic_write(state, canonical({
                     "thread": active.thread, "provider": session.model.provider,
                 }))
+                if self.goal is not None:
+                    client.request("thread/goal/set", {
+                        "threadId": active.thread, "objective": self.goal,
+                        "status": "active", "origin": "user",
+                    })
             else:
                 if not state.is_file():
                     raise EngineCrashed("No saved Codex thread for the continued aifn session")
